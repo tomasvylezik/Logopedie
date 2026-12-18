@@ -45,7 +45,7 @@ h2{font-size:clamp(26px,4vw,34px);line-height:1.1;margin:0 0 6px;font-weight:800
 .task{font-size:20px;font-weight:700;opacity:.85}
 .word{font-size:clamp(52px,12vw,112px);font-weight:800;line-height:1;letter-spacing:.01em;word-break:break-word}
 .word.sent{font-size:clamp(34px,7vw,60px);line-height:1.15}
-.word .d{color:var(--acc);font-size:.62em;vertical-align:.18em;padding:0 .04em}
+.word .d{color:var(--acc);font-size:.42em;font-weight:500;opacity:.75;vertical-align:.3em;padding:0 .02em}
 .real{font-size:clamp(24px,4vw,34px);font-weight:700;opacity:.75}
 .real b{color:var(--blue)}
 .dots{display:flex;justify-content:center;gap:12px}
@@ -390,7 +390,7 @@ function webDict(){const SR=window.SpeechRecognition||window.webkitSpeechRecogni
 (async()=>{try{dict=window.claude?await claude.use("dictation"):webDict();if(dict){dict.onFinal(({text})=>{if(view.name==="five")fiveHeard(text);else heard(text)});dict.onPartial(({text})=>{if(view.name==="five"&&five){five.heardAny=true}const h=document.getElementById("heard");if(h){h.className="heard";h.textContent="… "+text}});dict.onState(({state})=>{if(state==="idle"&&view.name==="five"&&five&&five.listening&&!five.over&&(five.live||!five.heardAny)){five.listening=false;five.live=false;five.fb=five.handsFree?"Mikrofon se vypnul. Klepni na něj a jedeme dál!":"Neslyšel jsem tě. Klepni na mikrofon a mluv nahlas.";renderFive()}const b=document.getElementById("micb");if(b)b.lastChild.textContent=state==="listening"?" Poslouchám…":" Poslechni mě"});if(view.name==="ex")render()}}catch(e){}})();
 let spkBusy=false,quietUntil=0;
 function spoke(text){quietUntil=Date.now()+text.length*95+900}
-function say(text,slow){const r=slow?0.6:rate;spoke(text);
+function say(text,slow,fast){const r=slow?0.6:fast?1.15:rate;spoke(text);
   const mk=()=>{const u=new SpeechSynthesisUtterance(text);u.lang="cs-CZ";u.rate=r;u.onstart=()=>{spkBusy=true};u.onend=u.onerror=()=>{spkBusy=false;quietUntil=Math.min(quietUntil,Date.now()+800)};return u};
   if(csVoice&&window.speechSynthesis){try{speechSynthesis.cancel();const u=mk();u.voice=csVoice;speechSynthesis.speak(u);return}catch(e){}}
   if(tts){tts.speak(text,{language:"cs",rate:Math.max(.7,r)}).catch(()=>{});return}
@@ -681,7 +681,7 @@ function fiveSteps(it){return it.h!==it.w?[it.h,it.h,it.h,it.w]:[it.w,it.w,it.w]
 async function fivePlay(){const f=five;if(!f||f.over||f.paused)return;const token=f.token=(f.token||0)+1;const it=fiveItem(),steps=fiveSteps(it);
   const alive=()=>five===f&&f.token===token&&!f.over&&!f.paused&&view.name==="five";
   f.phase="listen";f.step=0;renderFive();await waitMs(500);
-  for(let j=0;j<steps.length;j++){if(!alive())return;f.step=j+1;fiveMark();await sayP(steps[j],j<steps.length-1&&steps.length===4?0.95:rate);if(!alive())return;await waitMs(350)}
+  for(let j=0;j<steps.length;j++){if(!alive())return;f.step=j+1;fiveMark();await sayP(steps[j],j<steps.length-1&&steps.length===4?1.15:rate);if(!alive())return;await waitMs(350)}
   if(!alive())return;
   f.phase="you";f.youStart=Date.now();f.youLen=GAPS[f.gap][0]+(it.w.length>8?1500:0);renderFive();
   await waitMs(f.youLen);if(!alive())return;
@@ -736,7 +736,7 @@ app.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)retu
   if(ds.pick){const ok=+ds.pick===cur.n;b.classList.add(ok?"right":"wrong");if(ok){run.shown=true;say(cur.w);setTimeout(render,500)}else say("Zkus to spočítat znovu.");return}
   if(ds.go){clearInterval(fiveTimer);if(five&&five.listening&&dict){five.listening=false;five.live=false;five.over=five.over||view.name==="five";dict.stop().catch(()=>{})}const g=ds.go;view=g==="duelset"?V({name:"duelset"}):V({name:"tab",tab:view.name==="duel"||view.name==="duelset"?"league":lastTab});try{speechSynthesis.cancel()}catch(e){}render();return}
   const a=ds.act;if(!a)return;
-  if(a==="say")say(cur.h);
+  if(a==="say")say(cur.h,false,cur.h!==cur.w);
   else if(a==="slow")say(cur.h,true);
   else if(a==="sayreal")say(cur.w);
   else if(a==="show"){run.shown=true;render();say(cur.w)}
