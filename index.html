@@ -449,7 +449,7 @@ function render(){
   window.scrollTo(0,0);
 }
 const OFF=[0,1,1.6,1,0,-1,-1.6,-1];
-const fiveCard=k=>{const s=S[k],dn=s.fiveDay===today();return `<div class="fivecard"><div class="fc1"><svg aria-hidden="true"><use href="#mic"/></svg><div><b>5 minut s Řehořem</b><span>${dn?"Dnes splněno ✓ · ":""}Řehoř řekne slovo 3× s malým d a pak s R, ${KIDS[k].n} opakuje a jede se dál samo.${s.best.five?" Rekord: "+s.best.five+" slov.":""}</span></div></div><div class="row">${["R","Ř","mix"].map(m=>`<button class="btn${m==="R"?" good":""}" data-five="${m}">${m==="mix"?"R i Ř":m==="R"?"R s malým d":"Ř"}</button>`).join("")}</div></div>`};
+const fiveCard=k=>{const s=S[k],dn=s.fiveDay===today();return `<div class="fivecard"><div class="fc1"><svg aria-hidden="true"><use href="#mic"/></svg><div><b>5 minut s Řehořem</b><span>${dn?"Dnes splněno ✓ · ":""}Řehoř řekne slovo s malým d a pak s R, ${KIDS[k].n} opakuje a jede se dál samo.${s.best.five?" Rekord: "+s.best.five+" slov.":""}</span></div></div><div class="row">${["R","Ř","mix"].map(m=>`<button class="btn${m==="R"?" good":""}" data-five="${m}">${m==="mix"?"R i Ř":m==="R"?"R s malým d":"Ř"}</button>`).join("")}</div></div>`};
 function pathView(){const k=curKid,s=S[k],P=PATHS[k];let idx=0;const total=P.reduce((a,u)=>a+u.nodes.length,0);const dx=s.days[today()]||0;
   const msg=s.done>=total?`Celá cesta je hotová, ${KIDS[k].voc}! Můžeš cokoli opakovat.`:dx>=GOAL?`Dnešní cíl splněn, ${KIDS[k].voc}! Jsi jednička.`:`Ahoj ${KIDS[k].voc}! Do dnešního cíle chybí ${GOAL-dx} XP.`;
   return mascot(esc(msg),"hero")+fiveCard(k)+P.map((u,ui)=>{const html=`<section class="unit" style="--uc:${u.c}"><div class="uhead"><b>${esc(u.t)}</b><span>${esc(u.d)}</span></div><div class="nodes">${u.nodes.map((n,j)=>{const i=idx++;
@@ -677,16 +677,16 @@ function sayP(text,r){return new Promise(res=>{let done=false;const fin=()=>{if(
   setTimeout(fin,est)})}
 const waitMs=ms=>new Promise(r=>setTimeout(r,ms));
 const GAPS={kratky:[3500,"Krátký"],stredni:[6000,"Střední"],dlouhy:[9000,"Dlouhý"]};
-function fiveSteps(it){return it.h!==it.w?[it.h,it.h,it.h,it.w]:[it.w,it.w,it.w]}
+function fiveSteps(it){return it.h!==it.w?[it.h,it.w]:[it.w]}
 async function fivePlay(){const f=five;if(!f||f.over||f.paused)return;const token=f.token=(f.token||0)+1;const it=fiveItem(),steps=fiveSteps(it);
   const alive=()=>five===f&&f.token===token&&!f.over&&!f.paused&&view.name==="five";
   f.phase="listen";f.step=0;renderFive();await waitMs(500);
-  for(let j=0;j<steps.length;j++){if(!alive())return;f.step=j+1;fiveMark();await sayP(steps[j],j<steps.length-1&&steps.length===4?1.15:rate);if(!alive())return;await waitMs(350)}
+  for(let j=0;j<steps.length;j++){if(!alive())return;f.step=j+1;fiveMark();await sayP(steps[j],j<steps.length-1&&steps.length===2?1.15:rate);if(!alive())return;await waitMs(350)}
   if(!alive())return;
   f.phase="you";f.youStart=Date.now();f.youLen=GAPS[f.gap][0]+(it.w.length>8?1500:0);renderFive();
   await waitMs(f.youLen);if(!alive())return;
   fiveNext(true)}
-function fiveMark(){const f=five;document.querySelectorAll(".sdot").forEach((d,j)=>d.classList.toggle("on",j<f.step));const t=document.getElementById("fphase");if(t)t.textContent=f.step===4?"A teď s R:":"Poslouchej…"}
+function fiveMark(){const f=five;document.querySelectorAll(".sdot").forEach((d,j)=>d.classList.toggle("on",j<f.step));const t=document.getElementById("fphase");if(t)t.textContent=f.step===2?"A teď s R:":"Poslouchej…"}
 function fiveNext(done){const f=five,k=view.kid;if(!f||f.over)return;const it=fiveItem();
   if(done){f.ok++;f.combo++;f.best=Math.max(f.best,f.combo);logWord(k,it.w,true);const g=5;f.xp+=g;addXp(k,g,f.ok%5===0);if(f.ok%5===0){toast(MILE[Math.min(f.ok/5-1,MILE.length-1)]||"Paráda!")}}
   f.i++;fivePlay()}
@@ -696,15 +696,15 @@ function renderFive(){const k=view.kid,f=five;
     <p class="big2">${f.ok} ${plural(f.ok,"slovo","slova","slov")} procvičeno · +${f.xp} XP</p><p class="sub">Rekord: ${S[k].best.five||0} slov za 5 minut</p>
     <div class="row"><button class="btn good" data-act="reward">Odměna: hra!</button><button class="btn" data-five="${f.mode}">Znovu</button><button class="btn" data-go="back">Hotovo</button></div></div>`;return}
   const top=`<header class="lesson">${backB()}<b class="clock" id="ftime">${mmss(f.left)}</b><span class="bar"><i id="fbar" style="width:${(300-f.left)/3}%"></i></span><span class="pill">${starI}${f.ok}</span></header>`;
-  if(!f.started){app.innerHTML=top+`<div class="stage">${mascot("Ahoj "+KIDS[k].voc+"! Pět minut trénujeme "+(f.mode==="R"?"R s malým d":f.mode==="Ř"?"Ř":"R i Ř")+". Já každé slovo řeknu třikrát s malým d a pak s R. Potom máš čas to zopakovat po mně a já sám přejdu na další slovo.")}
+  if(!f.started){app.innerHTML=top+`<div class="stage">${mascot("Ahoj "+KIDS[k].voc+"! Pět minut trénujeme "+(f.mode==="R"?"R s malým d":f.mode==="Ř"?"Ř":"R i Ř")+". Já každé slovo řeknu jednou s malým d a pak s R. Potom máš čas to zopakovat po mně a já sám přejdu na další slovo.")}
     <div class="row">${["R","Ř","mix"].map(m=>`<button class="btn${m===f.mode?" good":""}" data-five="${m}">${m==="mix"?"R i Ř":m==="R"?"R s malým d":"Ř"}</button>`).join("")}</div>
     <div class="task">Čas na zopakování:</div><div class="row">${Object.entries(GAPS).map(([g,[ms,l]])=>`<button class="btn${g===f.gap?" good":""}" data-gap="${g}">${l} (${ms/1000} s)</button>`).join("")}</div>
     <button class="btn good bigstart" data-act="fstart">Start!</button></div>`;return}
   const it=fiveItem(),steps=fiveSteps(it),helper=it.h!==it.w,you=f.phase==="you";
   app.innerHTML=top+`<div class="stage">
-  <div class="task" id="fphase">${f.paused?"Pauza":you?(helper?"Teď ty! Řekni 3× s malým d a pak s R.":"Teď ty! Řekni to 3× po mně."):f.step===4?"A teď s R:":"Poslouchej…"}</div>
+  <div class="task" id="fphase">${f.paused?"Pauza":you?(helper?"Teď ty! Řekni to s malým d a pak s R.":"Teď ty! Řekni to po mně."):f.step===2&&helper?"A teď s R:":"Poslouchej…"}</div>
   <div class="word burst">${helpMark(it.h,it.w)}</div>${helper?`<div class="real">pak s R: <b>${esc(it.w)}</b></div>`:""}
-  <div class="dots">${steps.map((s,j)=>`<span class="sdot dot${j<f.step||you?" on":""}${j===3?" real":""}">${j===3?"R":j+1}</span>`).join("")}</div>
+  <div class="dots">${steps.map((s,j)=>`<span class="sdot dot${j<f.step||you?" on":""}${helper&&j===1?" real":""}">${helper?(j===1?"R":"d"):"Ř"}</span>`).join("")}</div>
   ${you&&!f.paused?`<div class="youbar"><i style="animation-duration:${f.youLen}ms"></i></div>`:""}
   <div class="row"><button class="btn say" data-act="freplay">${spk} Znovu</button><button class="btn" data-act="fpause">${f.paused?"Pokračovat":"Pauza"}</button><button class="btn good" data-act="fnext">Další →</button></div></div>`;
 }
